@@ -687,7 +687,7 @@ export function renderCategoryGradeDisplay(
   
   if (whatIfSim === null || whatIfSim === undefined) {
     return (
-      <div className="flex flex-row items-center gap-2" title="Category score · points toward overall grade">
+      <div className="flex flex-row items-center gap-2">
         <span className="text-sm text-muted-foreground">{percentLabel(actual)}</span>
         <span className="text-lg font-semibold text-foreground tabular-nums">{actualWeighted.toFixed(2).replace(/\.00$/, '')}%</span>
       </div>
