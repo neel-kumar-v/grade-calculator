@@ -676,22 +676,25 @@ export function renderCategoryGradeDisplay(
   categoryGrade: (cat: Category, allCategories?: Category[]) => number,
   percentLabel: (val: number) => string,
   whatIfSim?: number | null,
-  actualGrade?: number
+  actualGrade?: number,
+  /** Overall denominator (100 or scaled weight sum). Defaults to 100. */
+  overallDenominator = 100
 ) {
   const actual = actualGrade !== undefined ? actualGrade : categoryGrade(actualCategory, normalizedCategories);
   const weight = category.weight;
-  const actualWeighted = actual * weight;
+  const denom = overallDenominator > 0 ? overallDenominator : 100;
+  const actualWeighted = (actual * weight * 100) / denom;
   
   if (whatIfSim === null || whatIfSim === undefined) {
     return (
       <div className="flex flex-row items-center gap-2">
         <span className="text-sm text-muted-foreground">{percentLabel(actual)}</span>
-        <span className="text-lg font-semibold text-foreground">{actualWeighted.toFixed(2).replace(/\.00$/, '')}%</span>
+        <span className="text-lg font-semibold text-foreground tabular-nums">{actualWeighted.toFixed(2).replace(/\.00$/, '')}%</span>
       </div>
     );
   }
   
-  const simWeighted = whatIfSim * weight;
+  const simWeighted = (whatIfSim * weight * 100) / denom;
   const diff = simWeighted - actualWeighted;
   const color = diff > 0 ? "text-green-600" : diff < 0 ? "text-red-600" : "text-foreground";
   return (

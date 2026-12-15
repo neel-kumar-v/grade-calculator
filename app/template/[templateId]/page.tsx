@@ -22,6 +22,7 @@ import {
 import type { Doc } from "../../../convex/_generated/dataModel";
 import {
   categoryGrade as sharedCategoryGrade,
+  courseGradeDenominator,
   finalCourseGrade as sharedFinalCourseGrade,
 } from "../../../lib/gradeCalculations";
 import {
@@ -231,6 +232,10 @@ export default function TemplatePage({ params }: PageProps) {
   }
 
   const courseGrade = finalCourseGrade(localCategories);
+  const templateOverallDenominator = courseGradeDenominator(
+    localCategories as never,
+    true
+  );
 
   const percentLabel = (val: number) => {
     const num = val * 100;
@@ -273,7 +278,10 @@ export default function TemplatePage({ params }: PageProps) {
                     localCategories,
                     localCategories,
                     categoryGradeFn,
-                    percentLabel
+                    percentLabel,
+                    undefined,
+                    undefined,
+                    templateOverallDenominator
                   )}
                 </div>
               </div>

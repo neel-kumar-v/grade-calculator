@@ -12,19 +12,21 @@ import {
   AccordionTrigger,
 } from "./ui/accordion";
 import { Button } from "./ui/button";
-import { Checkbox } from "./ui/checkbox";
 import { Input } from "./ui/input";
 import { CreateCategoryModal } from "./CreateCategoryModal";
 import { CreateCourseModal } from "./CreateCourseModal";
 import { PublishTemplateModal } from "./templates/PublishTemplateModal";
 import { ImportTemplateModal } from "./templates/ImportTemplateModal";
 import { CategoryInputs, renderCategoryGradeDisplay } from "./CategoryInputs";
-import { Plus, Pencil, TriangleAlert, Download, Upload } from "lucide-react";
+import { Plus, Pencil, Download, Upload } from "lucide-react";
+import { CategoryWeightMismatchBanner } from "./CategoryWeightMismatchBanner";
 import { convertGradeToLetter } from "../lib/gpa";
 import { usePageShortcuts } from "../hooks/usePageShortcuts";
 import {
   categoryGrade as sharedCategoryGrade,
+  courseGradeDenominator,
   finalCourseGrade as sharedFinalCourseGrade,
+  nonExtraCreditWeightSum,
 } from "../lib/gradeCalculations";
 import {
   defaultAssignmentForKind,
@@ -116,6 +118,19 @@ export function CourseCategories({
   }, [normalized, whatIf]);
 
   const workingCourse = whatIf && draftCourse ? draftCourse : liveCourse;
+
+  const categoryWeightTotal = useMemo(
+    () => nonExtraCreditWeightSum((workingCourse.categories ?? []) as never),
+    [workingCourse.categories]
+  );
+  const overallDenominator = useMemo(
+    () =>
+      courseGradeDenominator(
+        (workingCourse.categories ?? []) as never,
+        workingCourse.normalize_weights ?? false
+      ),
+    [workingCourse.categories, workingCourse.normalize_weights]
+  );
 
   // Query template info for this course to determine if current user is creator
   const templateInfo = useConvexQuery(
@@ -439,7 +454,8 @@ export function CourseCategories({
       categoryGrade,
       percentLabel,
       sim,
-      actual
+      actual,
+      overallDenominator
     );
   };
 
@@ -542,31 +558,13 @@ export function CourseCategories({
           </p>
         </div>
       )}
-      {!normalized.manual && (() => {
-        const totalWeight = (workingCourse.categories ?? [])
-          .filter(cat => !cat.extra_credit)
-          .reduce((sum, cat) => sum + cat.weight, 0);
-        const weightsAddUp = Math.abs(totalWeight - 100) < 0.01; // Allow small floating point differences
-        if (!weightsAddUp) {
-          const normalizeChecked = workingCourse.normalize_weights ?? false;
-          return (
-            <div className="p-4 rounded-lg bg-destructive/10 flex flex-col gap-3">
-              <p className="text-sm text-destructive/75 flex flex-row gap-2 items-center">
-                <TriangleAlert className="size-4" />
-                Category weights do not add up to 100% (currently {totalWeight.toFixed(2)}%).
-              </p>
-              <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-                <Checkbox
-                  checked={normalizeChecked}
-                  onCheckedChange={(checked) => setNormalizeWeights(checked === true)}
-                />
-                Normalize to {totalWeight.toFixed(2)}% instead of 100%
-              </label>
-            </div>
-          );
-        }
-        return null;
-      })()}
+      {!normalized.manual && Math.abs(categoryWeightTotal - 100) >= 0.01 && (
+        <CategoryWeightMismatchBanner
+          totalWeight={categoryWeightTotal}
+          normalizeChecked={workingCourse.normalize_weights ?? false}
+          onNormalizeChange={setNormalizeWeights}
+        />
+      )}
 
       {!normalized.manual && (
         <Accordion type="multiple" className="w-full">

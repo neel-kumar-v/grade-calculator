@@ -155,25 +155,44 @@ export function categoryGrade(
   return sumMax > 0 ? sumScore / sumMax : 0;
 }
 
+export function nonExtraCreditWeightSum(categories: CategoryForGrade[]): number {
+  return categories.reduce(
+    (sum, cat) => (cat.extra_credit ? sum : sum + cat.weight),
+    0
+  );
+}
+
+/** Denominator for overall grade when category weights may not total 100%. */
+export function courseGradeDenominator(
+  categories: CategoryForGrade[],
+  normalizeWeights: boolean
+): number {
+  return normalizeWeights ? nonExtraCreditWeightSum(categories) : 100;
+}
+
+/** Share of the overall course grade (0–1) from one category. */
+export function categoryOverallContribution(
+  categoryGradeFraction: number,
+  weight: number,
+  denominator: number
+): number {
+  if (denominator <= 0) return 0;
+  return (weight * categoryGradeFraction) / denominator;
+}
+
 export function finalCourseGrade(
   categories: CategoryForGrade[],
   normalizeWeights = false
 ): number {
   if (!categories.length) return 0;
   let numerator = 0;
-  let weightsSum = 0;
   for (const cat of categories) {
     const grade = categoryGrade(cat, categories);
-    if (cat.extra_credit) {
-      numerator += cat.weight * grade;
-    } else {
-      numerator += cat.weight * grade;
-      weightsSum += cat.weight;
-    }
+    numerator += cat.weight * grade;
   }
   // Default (disabled): fixed denominator of 100.
   // Opt-in: normalize to the actual sum of non-extra-credit weights.
-  const denominator = normalizeWeights ? weightsSum : 100;
+  const denominator = courseGradeDenominator(categories, normalizeWeights);
   if (denominator <= 0) return 0;
   return numerator / denominator;
 }
