@@ -560,11 +560,9 @@ export function CourseCategories({
       )}
       {!normalized.manual && Math.abs(categoryWeightTotal - 100) >= 0.01 && (
         <CategoryWeightMismatchBanner
-          categories={(workingCourse.categories ?? []) as never}
           totalWeight={categoryWeightTotal}
           normalizeChecked={workingCourse.normalize_weights ?? false}
           onNormalizeChange={setNormalizeWeights}
-          percentLabel={percentLabel}
         />
       )}
 
