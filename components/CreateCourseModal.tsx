@@ -111,7 +111,10 @@ export function CreateCourseModal({
         grade: finalGrade,
         from_extra_credit: fromExtraCredit,
         part_of_degree: partOfDegree,
-        credit_no_credit: creditNoCredit,
+        // Omit when false so normally-graded courses stay byte-identical to
+        // pre-CR/NC payloads; the stored course is replaced wholesale, so an
+        // omitted field also clears a previously-set CR/NC flag.
+        credit_no_credit: creditNoCredit ? true : undefined,
         // If switching to manual, clear categories. Otherwise preserve existing categories when editing.
         categories: manual 
           ? undefined 
@@ -242,8 +245,9 @@ export function CreateCourseModal({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{isEditMode ? "Edit Course" : "Add Course"}</DialogTitle>
-          <DialogDescription>
-            {isEditMode ? "Edit the course details." : "Add a new course to this grading period."}\n          </DialogDescription>
+          <DialogDescription className="sr-only">
+            {isEditMode ? "Edit the course details." : "Add a new course to this grading period."}
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
           <div className="space-y-4 py-4">
@@ -319,20 +323,15 @@ export function CreateCourseModal({
                 Part of core curriculum
               </Label>
             </div>
-            <div className="space-y-1">
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="credit-no-credit"
-                  checked={creditNoCredit}
-                  onCheckedChange={(checked) => setCreditNoCredit(checked === true)}
-                />
-                <Label htmlFor="credit-no-credit" className="font-normal cursor-pointer">
-                  Credit / No Credit
-                </Label>
-              </div>
-              <p className="text-xs text-muted-foreground pl-6">
-                60% or above counts as CR, below 60% as NC. This course is excluded from semester, core, and cumulative GPA calculations.
-              </p>
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="credit-no-credit"
+                checked={creditNoCredit}
+                onCheckedChange={(checked) => setCreditNoCredit(checked === true)}
+              />
+              <Label htmlFor="credit-no-credit" className="font-normal cursor-pointer">
+                Credit / No Credit
+              </Label>
             </div>
           </div>
           <DialogFooter className="flex items-center justify-between">
