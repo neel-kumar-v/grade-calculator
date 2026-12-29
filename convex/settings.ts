@@ -3,7 +3,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { auth } from "./auth";
-import { getScaleByName, calculateGPA } from "../lib/gpa";
+import { getScaleByName, calculateGPA, countsTowardGPA } from "../lib/gpa";
 
 type ConvexCtx = QueryCtx | MutationCtx;
 type CourseDoc = Doc<"gradingPeriods">["courses"][number];
@@ -114,7 +114,7 @@ export const recalculateAllGPAs = mutation({
       
       // Recalculate GPA for all courses
       const coursesWithGPA: CourseDoc[] = gradingPeriod.courses.map((course) => {
-        if (typeof course.grade === "number" && course.grade > 0) {
+        if (countsTowardGPA(course)) {
           return {
             ...course,
             gpa: calculateGPA(course.grade, scale),
@@ -130,7 +130,7 @@ export const recalculateAllGPAs = mutation({
       let totalWeightedGPA = 0;
       let totalCredits = 0;
       for (const course of coursesWithGPA) {
-        if (typeof course.grade === "number" && course.grade > 0 && course.gpa !== undefined) {
+        if (countsTowardGPA(course) && course.gpa !== undefined) {
           totalWeightedGPA += course.gpa * course.credits;
           totalCredits += course.credits;
         }
@@ -141,7 +141,7 @@ export const recalculateAllGPAs = mutation({
       let totalWeightedCoreGPA = 0;
       let totalCoreCredits = 0;
       for (const course of coursesWithGPA) {
-        if (course.part_of_degree && typeof course.grade === "number" && course.grade > 0 && course.gpa !== undefined) {
+        if (course.part_of_degree && countsTowardGPA(course) && course.gpa !== undefined) {
           totalWeightedCoreGPA += course.gpa * course.credits;
           totalCoreCredits += course.credits;
         }

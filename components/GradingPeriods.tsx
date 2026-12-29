@@ -8,7 +8,7 @@ import { api } from "../convex/_generated/api";
 import { Button } from "./ui/button";
 import { CreateGradingPeriodModal } from "./CreateGradingPeriodModal";
 import type { Doc } from "../convex/_generated/dataModel";
-import { getScaleByName, calculateGPA } from "../lib/gpa";
+import { getScaleByName, calculateGPA, countsTowardGPA } from "../lib/gpa";
 import { useGradingPeriodName } from "../hooks/useGradingPeriodName";
 import { usePageShortcuts } from "../hooks/usePageShortcuts";
 
@@ -21,6 +21,20 @@ function calculateTotalCredits(gradingPeriod: Doc<"gradingPeriods">): number {
   return gradingPeriod.courses.reduce((sum, course) => sum + course.credits, 0);
 }
 
+// Credits that actually feed a GPA: excludes Credit/No-Credit courses (and
+// courses without a grade yet), so weighting a period GPA by total credits
+// never lets a CR/NC course move a cumulative GPA.
+function calculateGPACredits(
+  gradingPeriod: Doc<"gradingPeriods">,
+  coreOnly = false
+): number {
+  return gradingPeriod.courses.reduce((sum, course) => {
+    if (!countsTowardGPA(course)) return sum;
+    if (coreOnly && !course.part_of_degree) return sum;
+    return sum + course.credits;
+  }, 0);
+}
+
 // Calculate GPA for a grading period (always calculate from courses for accuracy)
 function getGradingPeriodGPA(gradingPeriod: Doc<"gradingPeriods">, scale: ReturnType<typeof getScaleByName>): number | null {
   // Always calculate from courses to ensure accuracy, don't trust stored value
@@ -28,13 +42,13 @@ function getGradingPeriodGPA(gradingPeriod: Doc<"gradingPeriods">, scale: Return
   let totalCredits = 0;
   
   for (const course of gradingPeriod.courses) {
-    if (typeof course.grade === "number" && course.grade > 0) {
+    if (countsTowardGPA(course)) {
       const courseGPA = calculateGPA(course.grade, scale);
       totalWeightedGPA += courseGPA * course.credits;
       totalCredits += course.credits;
     }
   }
-  
+
   if (totalCredits === 0) return null;
   return totalWeightedGPA / totalCredits;
 }
@@ -48,7 +62,7 @@ function getGradingPeriodCoreGPA(gradingPeriod: Doc<"gradingPeriods">, scale: Re
   let totalCredits = 0;
   
   for (const course of coreCourses) {
-    if (typeof course.grade === "number" && course.grade > 0) {
+    if (countsTowardGPA(course)) {
       const courseGPA = calculateGPA(course.grade, scale);
       totalWeightedGPA += courseGPA * course.credits;
       totalCredits += course.credits;
@@ -70,7 +84,7 @@ function calculateOverallGPA(gradingPeriods: Doc<"gradingPeriods">[], scale: Ret
   let totalCredits = 0;
 
   for (const gradingPeriod of gradingPeriods) {
-    const periodCredits = calculateTotalCredits(gradingPeriod);
+    const periodCredits = calculateGPACredits(gradingPeriod);
     const periodGPA = getGradingPeriodGPA(gradingPeriod, scale);
     
     if (periodCredits > 0 && periodGPA !== null) {
@@ -94,10 +108,8 @@ function calculateOverallCoreGPA(gradingPeriods: Doc<"gradingPeriods">[], scale:
   let totalCoreCredits = 0;
 
   for (const gradingPeriod of gradingPeriods) {
-    // Calculate core credits for this grading period
-    const coreCredits = gradingPeriod.courses
-      .filter(course => course.part_of_degree)
-      .reduce((sum, course) => sum + course.credits, 0);
+    // Calculate GPA-eligible core credits for this grading period
+    const coreCredits = calculateGPACredits(gradingPeriod, true);
     
     const periodCoreGPA = getGradingPeriodCoreGPA(gradingPeriod, scale);
     
@@ -197,7 +209,7 @@ export default function GradingPeriods({ gradingPeriods }: GradingPeriodsProps) 
           let totalWeightedGPA = 0;
           let totalCreditsForGPA = 0;
           for (const course of gradingPeriod.courses) {
-            if (typeof course.grade === "number" && course.grade > 0) {
+            if (countsTowardGPA(course)) {
               const courseGPA = calculateGPA(course.grade, scale);
               totalWeightedGPA += courseGPA * course.credits;
               totalCreditsForGPA += course.credits;
@@ -210,7 +222,7 @@ export default function GradingPeriods({ gradingPeriods }: GradingPeriodsProps) 
           let totalWeightedCoreGPA = 0;
           let totalCoreCredits = 0;
           for (const course of gradingPeriod.courses) {
-            if (course.part_of_degree && typeof course.grade === "number" && course.grade > 0) {
+            if (course.part_of_degree && countsTowardGPA(course)) {
               const courseGPA = calculateGPA(course.grade, scale);
               totalWeightedCoreGPA += courseGPA * course.credits;
               totalCoreCredits += course.credits;

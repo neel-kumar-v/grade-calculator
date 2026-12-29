@@ -40,6 +40,8 @@ export const course = v.object({
   gpa: v.optional(v.number()),
   from_extra_credit: v.number(),
   part_of_degree: v.boolean(),
+  /** Credit/No-Credit course: 60%+ = CR, <60% = NC, excluded from all GPA calculations. Missing/false = normally graded. */
+  credit_no_credit: v.optional(v.boolean()),
   categories: v.optional(v.array(category)),
   templateId: v.optional(v.id("templates")),
   importedTemplateId: v.optional(v.id("templates")),
