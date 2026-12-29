@@ -49,6 +49,8 @@ export function CreateCourseModal({
   const [originalManual, setOriginalManual] = useState(false);
   const [originalPartOfDegree, setOriginalPartOfDegree] = useState(false);
   const [partOfDegree, setPartOfDegree] = useState(false);
+  const [creditNoCredit, setCreditNoCredit] = useState(false);
+  const [originalCreditNoCredit, setOriginalCreditNoCredit] = useState(false);
   const [gradeNumerator, setGradeNumerator] = useState<string>("0");
   const [gradeDenominator, setGradeDenominator] = useState<string>("100");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,6 +64,8 @@ export function CreateCourseModal({
       setOriginalManual(editingCourse.manual);
       setPartOfDegree(editingCourse.part_of_degree);
       setOriginalPartOfDegree(editingCourse.part_of_degree);
+      setCreditNoCredit(editingCourse.credit_no_credit ?? false);
+      setOriginalCreditNoCredit(editingCourse.credit_no_credit ?? false);
       if (editingCourse.manual && typeof editingCourse.grade === "number") {
         // Convert percentage to fraction for display
         const gradeValue = editingCourse.grade;
@@ -107,6 +111,7 @@ export function CreateCourseModal({
         grade: finalGrade,
         from_extra_credit: fromExtraCredit,
         part_of_degree: partOfDegree,
+        credit_no_credit: creditNoCredit,
         // If switching to manual, clear categories. Otherwise preserve existing categories when editing.
         categories: manual 
           ? undefined 
@@ -123,11 +128,13 @@ export function CreateCourseModal({
           courseIndex: courseIndex!,
           course: courseData,
         });
-        // Only trigger GPA refresh if manual state or part_of_degree changed
-        // (these affect GPA calculations, other changes are handled by updateCourse)
+        // Only trigger GPA refresh if manual state, part_of_degree, or
+        // credit/no-credit changed (these affect GPA calculations, other
+        // changes are handled by updateCourse)
         const manualChanged = originalManual !== manual;
         const partOfDegreeChanged = originalPartOfDegree !== partOfDegree;
-        if (manualChanged || partOfDegreeChanged) {
+        const creditNoCreditChanged = originalCreditNoCredit !== creditNoCredit;
+        if (manualChanged || partOfDegreeChanged || creditNoCreditChanged) {
           await updateGrades({ id: gradingPeriodId });
         }
         toast.success("Course updated successfully");
@@ -161,6 +168,8 @@ export function CreateCourseModal({
     setOriginalManual(false);
     setPartOfDegree(false);
     setOriginalPartOfDegree(false);
+    setCreditNoCredit(false);
+    setOriginalCreditNoCredit(false);
     setGradeNumerator("0");
     setGradeDenominator("100");
   };
@@ -309,6 +318,21 @@ export function CreateCourseModal({
               <Label htmlFor="part-of-degree" className="font-normal cursor-pointer">
                 Part of core curriculum
               </Label>
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="credit-no-credit"
+                  checked={creditNoCredit}
+                  onCheckedChange={(checked) => setCreditNoCredit(checked === true)}
+                />
+                <Label htmlFor="credit-no-credit" className="font-normal cursor-pointer">
+                  Credit / No Credit
+                </Label>
+              </div>
+              <p className="text-xs text-muted-foreground pl-6">
+                60% or above counts as CR, below 60% as NC. This course is excluded from semester, core, and cumulative GPA calculations.
+              </p>
             </div>
           </div>
           <DialogFooter className="flex items-center justify-between">

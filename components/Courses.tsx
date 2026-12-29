@@ -10,7 +10,7 @@ import { Button } from "./ui/button";
 import { CreateCourseModal } from "./CreateCourseModal";
 import { CreateGradingPeriodModal } from "./CreateGradingPeriodModal";
 import type { Doc, Id } from "../convex/_generated/dataModel";
-import { getScaleByName, calculateGPA, convertGradeToLetter } from "../lib/gpa";
+import { getScaleByName, calculateGPA, convertGradeToLetter, countsTowardGPA } from "../lib/gpa";
 import { useGradingPeriodName } from "../hooks/useGradingPeriodName";
 import { usePageShortcuts } from "../hooks/usePageShortcuts";
 
@@ -54,10 +54,10 @@ export function Courses({ gradingPeriodId, gradingPeriod }: CoursesProps) {
   const totalCredits = calculateTotalCredits(gradingPeriod);
   
   // Check if GPA values need to be calculated and saved
-  const needsGPACalculation = 
-    (gradingPeriod.gpa === undefined || gradingPeriod.core_gpa === undefined) && 
+  const needsGPACalculation =
+    (gradingPeriod.gpa === undefined || gradingPeriod.core_gpa === undefined) &&
     hasCourses &&
-    gradingPeriod.courses.some(course => typeof course.grade === "number" && course.grade > 0);
+    gradingPeriod.courses.some(course => countsTowardGPA(course));
   
   // Auto-save calculated GPA values if they're missing
   useEffect(() => {
@@ -72,7 +72,7 @@ export function Courses({ gradingPeriodId, gradingPeriod }: CoursesProps) {
   let totalWeightedGPA = 0;
   let totalCreditsForGPA = 0;
   for (const course of gradingPeriod.courses) {
-    if (typeof course.grade === "number" && course.grade > 0) {
+    if (countsTowardGPA(course)) {
       const courseGPA = calculateGPA(course.grade, scale);
       totalWeightedGPA += courseGPA * course.credits;
       totalCreditsForGPA += course.credits;
@@ -85,7 +85,7 @@ export function Courses({ gradingPeriodId, gradingPeriod }: CoursesProps) {
   let totalWeightedCoreGPA = 0;
   let totalCoreCredits = 0;
   for (const course of gradingPeriod.courses) {
-    if (course.part_of_degree && typeof course.grade === "number" && course.grade > 0) {
+    if (course.part_of_degree && countsTowardGPA(course)) {
       const courseGPA = calculateGPA(course.grade, scale);
       totalWeightedCoreGPA += courseGPA * course.credits;
       totalCoreCredits += course.credits;
@@ -187,7 +187,7 @@ export function Courses({ gradingPeriodId, gradingPeriod }: CoursesProps) {
                         </div>
                       )}
                       <span style={{ viewTransitionName: `course-letter-${index}` }} className="text-xl flex items-center min-w-10 justify-center font-semibold w-fit">
-                        {convertGradeToLetter(course.grade)}
+                        {convertGradeToLetter(course.grade, { creditNoCredit: course.credit_no_credit ?? false })}
                       </span>
                     </div>
                   </div>

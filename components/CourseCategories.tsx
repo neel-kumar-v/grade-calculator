@@ -673,7 +673,7 @@ export function CourseCategories({
                 <span className="text-xl font-semibold">%</span>
               </div>
               <span style={{ viewTransitionName: `course-letter-${courseIndex}` }} className="text-xl font-semibold min-w-10 text-center w-fit">
-                {convertGradeToLetter(workingCourse.grade)}
+                {convertGradeToLetter(workingCourse.grade, { creditNoCredit: workingCourse.credit_no_credit ?? false })}
               </span>
             </div>
           ) : (
@@ -717,7 +717,7 @@ export function CourseCategories({
                 <span className="text-xl font-semibold">%</span>
               </div>
               <span className="text-xl font-semibold min-w-10 text-center">
-                {convertGradeToLetter(workingCourse.grade)}
+                {convertGradeToLetter(workingCourse.grade, { creditNoCredit: workingCourse.credit_no_credit ?? false })}
               </span>
             </div>
           )
@@ -729,7 +729,7 @@ export function CourseCategories({
                   {percentLabel(actualGrade)}
                 </span>
                 <span style={{ viewTransitionName: `course-letter-${courseIndex}` }} className="text-xl font-semibold min-w-10 text-center w-fit">
-                  {convertGradeToLetter(actualGrade * 100)}
+                  {convertGradeToLetter(actualGrade * 100, { creditNoCredit: workingCourse.credit_no_credit ?? false })}
                 </span>
               </div>
             )}
@@ -748,7 +748,7 @@ export function CourseCategories({
                   {Math.abs(simulatedGrade - actualGrade).toFixed(2).replace(/\.00$/, '')}%
                 </span>
                 <span className="text-xl font-semibold min-w-10 text-center">
-                  {convertGradeToLetter(simulatedGrade * 100)}
+                  {convertGradeToLetter(simulatedGrade * 100, { creditNoCredit: workingCourse.credit_no_credit ?? false })}
                 </span>
               </div>
             )}

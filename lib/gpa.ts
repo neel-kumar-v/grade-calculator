@@ -113,7 +113,38 @@ export function calculateGPA(percentage: number, scaleType: GradeStep[] | "WAM")
   return 0.0;
 }
 
-export function convertGradeToLetter(grade: number): string {
+/** Credit/No-Credit courses pass at 60% or above; below 60% is No Credit. */
+export const CREDIT_NO_CREDIT_PASS_THRESHOLD = 60;
+
+/** True when a course is graded Credit/No-Credit instead of on the GPA scale. */
+export function isCreditNoCredit(course: { credit_no_credit?: boolean }): boolean {
+  return course.credit_no_credit ?? false;
+}
+
+/**
+ * Whether a course contributes to any GPA calculation (semester, core,
+ * or cumulative). Credit/No-Credit courses never count, nor do courses
+ * without a positive grade yet.
+ */
+export function countsTowardGPA(course: {
+  credit_no_credit?: boolean;
+  grade: number;
+}): boolean {
+  return !isCreditNoCredit(course) && typeof course.grade === "number" && course.grade > 0;
+}
+
+/** CR/NC result for a percentage grade: 60%+ = CR, below 60% = NC. */
+export function convertGradeToCreditNoCredit(grade: number): "CR" | "NC" {
+  return grade >= CREDIT_NO_CREDIT_PASS_THRESHOLD ? "CR" : "NC";
+}
+
+export function convertGradeToLetter(
+  grade: number,
+  options?: { creditNoCredit?: boolean }
+): string {
+  if (options?.creditNoCredit) {
+    return convertGradeToCreditNoCredit(grade);
+  }
   // Letter grades remain standard across all scales
   switch (true) {
     case grade >= 97: return "A+";

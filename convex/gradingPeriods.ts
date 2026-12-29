@@ -4,7 +4,7 @@ import type { Doc } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { auth } from "./auth";
 import { gradingPeriodInput, course } from "./schema";
-import { getScaleByName, calculateGPA } from "../lib/gpa";
+import { getScaleByName, calculateGPA, countsTowardGPA } from "../lib/gpa";
 
 type ConvexCtx = QueryCtx | MutationCtx;
 type CourseDoc = Doc<"gradingPeriods">["courses"][number];
@@ -192,7 +192,7 @@ async function calculateGradingPeriodGPA(ctx: ConvexCtx, courses: CourseDoc[]): 
   let totalCredits = 0;
 
   for (const course of courses) {
-    if (typeof course.grade === "number" && course.grade > 0) {
+    if (countsTowardGPA(course)) {
       const courseGPA = calculateGPA(course.grade, scale);
       totalWeightedGPA += courseGPA * course.credits;
       totalCredits += course.credits;
@@ -210,7 +210,7 @@ async function calculateCoreGPA(ctx: ConvexCtx, courses: CourseDoc[]): Promise<n
   let totalCredits = 0;
 
   for (const course of courses) {
-    if (course.part_of_degree && typeof course.grade === "number" && course.grade > 0) {
+    if (course.part_of_degree && countsTowardGPA(course)) {
       const courseGPA = calculateGPA(course.grade, scale);
       totalWeightedGPA += courseGPA * course.credits;
       totalCredits += course.credits;
@@ -221,10 +221,11 @@ async function calculateCoreGPA(ctx: ConvexCtx, courses: CourseDoc[]): Promise<n
   return totalWeightedGPA / totalCredits;
 }
 
-// Calculate and set GPA for a course
+// Calculate and set GPA for a course. Credit/No-Credit courses get no GPA:
+// they are excluded from every GPA calculation.
 async function calculateCourseGPA(ctx: ConvexCtx, course: CourseDoc): Promise<CourseDoc> {
   const scale = await getUserGPAScale(ctx);
-  if (typeof course.grade === "number" && course.grade > 0) {
+  if (countsTowardGPA(course)) {
     return {
       ...course,
       gpa: calculateGPA(course.grade, scale),
